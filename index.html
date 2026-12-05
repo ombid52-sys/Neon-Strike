@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON STRIKE — 3D Multiplayer Tactical Shooter</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+
+<body>
+  <!-- 2.5D Lobby Backdrop Stage (Seamless Dual-Buffer Loop Video) -->
+  <div id="lobby-bg-stage">
+    <div id="lobby-bg-media">
+      <video id="lobby-bg-video-a" class="lobby-bg-vid" muted playsinline preload="auto"></video>
+      <video id="lobby-bg-video-b" class="lobby-bg-vid" muted playsinline preload="auto"></video>
+    </div>
+  </div>
+
+  <!-- 3D Viewport -->
+  <div id="game-canvas-container"></div>
+
+  <!-- Damage Vignette & Floating Damage Numbers -->
+  <div id="damage-vignette"></div>
+  <div id="damage-numbers"></div>
+
+  <!-- ======================== LOBBY UI ======================== -->
+  <div id="lobby-ui">
+    <!-- Projected Crisp HTML Squad Nameplates -->
+    <div id="lobby-nameplates"></div>
+
+    <!-- Top Header -->
+    <div class="lobby-top-bar">
+      <div class="profile-chip" id="top-profile-chip" title="Profile & Callsign">
+        <div class="avatar-box" id="top-avatar"></div>
+        <div class="profile-meta">
+          <div class="profile-name">
+            <span id="top-username">Operator</span>
+            <span class="badge badge-host" id="top-role-badge">HOST</span>
+          </div>
+          <div class="profile-sub" id="top-stats-sub">NS-00000 · 0W · 0K</div>
+        </div>
+      </div>
+
+      <div class="brand-inline" aria-label="Neon Strike">
+        <div class="brand-title">NEON STRIKE</div>
+      </div>
+    </div>
+
+    <!-- Middle Row -->
+    <div class="lobby-middle">
+      <!-- Left Floating Dock -->
+      <nav class="lobby-nav" aria-label="Lobby Navigation">
+        <button class="btn nav-btn" data-panel="characters" title="Characters">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="7" r="4" />
+              <path d="M5.5 21a6.5 6.5 0 0 1 13 0" />
+            </svg></span>
+          <span class="nav-label">Characters</span>
+        </button>
+        <button class="btn nav-btn" data-panel="weapons" title="Weapons">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8" />
+              <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+              <circle cx="12" cy="12" r="2" />
+            </svg></span>
+          <span class="nav-label">Weapons</span>
+        </button>
+        <button class="btn nav-btn" data-panel="settings" title="Settings">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="10" cy="17" r="2" />
+            </svg></span>
+          <span class="nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <!-- Right-Center Floating Open Squad Hub -->
+      <aside class="squad-float-card" id="lobby-squad-dock" aria-label="Squad and Lobby Controls">
+        <div class="squad-dock-head">
+          <div class="squad-head-left">
+            <span class="squad-eyebrow">SQUAD</span>
+            <span class="squad-count-pill" id="squad-count-badge">1 / 5</span>
+          </div>
+          <div class="squad-head-right">
+            <span class="squad-status-pill" id="squad-status-pill">
+              <span class="squad-status-dot" id="squad-status-dot"></span>
+              <span id="squad-status-text">SYNC</span>
+            </span>
+            <button type="button" class="squad-collapse-btn" id="btn-squad-toggle" title="Collapse / Expand Squad" aria-expanded="true">−</button>
+          </div>
+        </div>
+
+        <div class="squad-dock-body" id="squad-dock-body">
+          <div class="squad-section">
+            <div class="squad-sec-label">
+              <span>Lobby Code</span>
+              <span id="squad-role-label">HOST</span>
+            </div>
+            <div class="squad-code-box">
+              <span class="squad-code-val" id="squad-code-val">SYNC...</span>
+              <button type="button" class="btn btn-primary squad-mini-btn" id="btn-copy-code">Copy</button>
+            </div>
+          </div>
+
+          <div class="squad-section">
+            <label class="squad-sec-label" for="inp-join-code">
+              <span>Join Lobby</span>
+              <span>Max 5</span>
+            </label>
+            <div class="squad-join-row">
+              <input class="text-input squad-code-input" id="inp-join-code" maxlength="10" placeholder="NS7K2P" />
+              <button type="button" class="btn btn-primary squad-mini-btn" id="btn-join-lobby">Join</button>
+            </div>
+            <button type="button" class="btn btn-danger squad-leave-btn hidden" id="btn-leave-squad">Leave Squad</button>
+          </div>
+
+          <div class="squad-section">
+            <div class="squad-sec-label">
+              <span>Members</span>
+              <span>5V5 Team Alpha</span>
+            </div>
+            <div class="party-list squad-members-list" id="lobby-squad-members"></div>
+            <div class="squad-autofill-note" id="squad-autofill-note">+4 AI Allies Auto-Fill · 5v5</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Action Row -->
+    <div class="lobby-bottom-bar">
+      <div class="lobby-hint">Drag to rotate · Esc closes panel</div>
+      <div class="launch-stack">
+        <div class="loadout-pill">
+          <span class="loadout-pill-tag" id="lobby-mode-tag">CPC</span>
+          <span class="loadout-pill-val"><span id="summary-char">—</span> · <span id="summary-weapon">—</span></span>
+        </div>
+        <div class="action-zone">
+          <button class="btn btn-battle" id="btn-battle">BATTLE</button>
+          <button class="btn btn-ready hidden" id="btn-ready">READY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== FLOATING LOBBY SIDEBAR ======================== -->
+  <div class="floating-panel-backdrop hidden" id="floating-panel-backdrop">
+    <div class="floating-panel" id="floating-panel" role="dialog" aria-modal="false">
+      <div class="panel-header">
+        <span class="panel-title" id="floating-panel-title">Panel</span>
+        <button class="panel-close" id="floating-panel-close" aria-label="Close panel">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="panel-body" id="floating-panel-body"></div>
+    </div>
+  </div>
+
+  <!-- ======================== MATCH HUD ======================== -->
+  <div id="match-hud" class="hidden">
+    <!-- Top-Left Upright Radar + Utility Buttons -->
+    <div id="hud-minimap-wrap">
+      <canvas id="hud-minimap" width="136" height="136"></canvas>
+    </div>
+
+    <button id="hud-btn-pause" title="Combat Settings (Esc)" aria-label="Settings and Pause Menu">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path
+          d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z" />
+      </svg>
+    </button>
+
+    <button id="hud-btn-score" title="Live Scoreboard (Tab)" aria-label="Toggle Scoreboard">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+        <path d="M4 6h16M4 12h16M4 18h10" />
+      </svg>
+    </button>
+
+    <!-- Top-Center Bearing Compass + Unified Scoreboard + Live Capture Progress -->
+    <div class="hud-top-center">
+      <div class="hud-compass-bar">
+        <div class="hud-compass-track" id="hud-compass-track"></div>
+        <div class="hud-compass-needle"></div>
+      </div>
+      <div class="hud-scoreboard-top">
+        <div class="hud-sb-row-top">
+          <div class="hud-team-icons alpha" id="hud-alpha-icons"></div>
+          <div class="hud-center-cap" id="hud-match-status">CPC</div>
+          <div class="hud-team-icons bravo" id="hud-bravo-icons"></div>
+        </div>
+        <div class="hud-sb-row-bot">
+          <span class="hud-team-score" id="hud-score-alpha">0</span>
+          <div class="hud-timer-box">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <span class="hud-timer-val" id="hud-timer">03:30</span>
+          </div>
+          <span class="hud-team-score" id="hud-score-bravo">0</span>
+        </div>
+      </div>
+      <div class="hud-capture-bar hidden" id="hud-capture-bar">
+        <span class="hud-capture-label" id="hud-capture-label">CAPTURING B</span>
+        <div class="hud-capture-track">
+          <div class="hud-capture-fill" id="hud-capture-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Right Telemetry & Killfeed -->
+    <div class="hud-top-right-meta">
+      <div class="hud-fps-badge hidden" id="hud-fps-badge">60 FPS</div>
+      <div class="hud-meta-pill kills">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+          <path d="M12 2a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6v3a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-3c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7Zm-2.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/>
+        </svg>
+        <span id="hud-my-kills">0</span>
+      </div>
+    </div>
+
+    <div class="hud-killfeed" id="hud-killfeed"></div>
+    <div id="hud-streak-banner"></div>
+
+    <!-- Unified Tactical Reticle & Hitmarker -->
+    <div id="crosshair">
+      <div class="ch-ring"></div>
+      <div class="ch-arc"></div>
+      <div class="ch-line ch-top" id="ch-top"></div>
+      <div class="ch-line ch-bot" id="ch-bot"></div>
+      <div class="ch-line ch-left" id="ch-left"></div>
+      <div class="ch-line ch-right" id="ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="hitmarker">
+      <svg viewBox="0 0 26 26" width="26" height="26" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round">
+        <line x1="4" y1="4" x2="9" y2="9" />
+        <line x1="22" y1="4" x2="17" y2="9" />
+        <line x1="4" y1="22" x2="9" y2="17" />
+        <line x1="22" y1="22" x2="17" y2="17" />
+      </svg>
+    </div>
+
+    <!-- Bottom-Center Low-Profile Dual Dock (Armor/HP + Weapon/Ammo) -->
+    <div class="hud-bottom-dock">
+      <div class="hud-bottom-left">
+        <div class="hud-hp-shield-bar"></div>
+        <div class="hud-hp-track">
+          <div class="hud-hp-fill" id="hud-hp-fill"></div>
+        </div>
+        <div class="hud-hp-row">
+          <span class="hud-hp-tag">ARMOR</span>
+          <span class="hud-hp-readout"><span class="hud-hp-val" id="hud-hp-val">100</span><span class="hud-hp-cap"> / 100</span></span>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right" id="hud-weapon-card" title="Click or Press R to Reload">
+        <div class="hud-wpn-row">
+          <div class="hud-wpn-ammo-block">
+            <div class="hud-ammo-val"><span id="hud-ammo-cur">30</span><span class="hud-ammo-max">/<span id="hud-ammo-max">30</span></span></div>
+            <div class="hud-weapon-name" id="hud-weapon-name">VX-47 Pulse Rifle</div>
+          </div>
+          <svg class="hud-wpn-glyph" viewBox="0 0 64 24" width="48" height="18" fill="currentColor">
+            <path d="M2 10h8l3-3h26l2 2h15v3H42l-2 2h-7l2 6h-5l-2-5h-7l-4 4h-4l2-5H8l-6 4v-8Z"/>
+          </svg>
+        </div>
+        <div class="hud-reload-bar">
+          <div class="hud-reload-fill" id="hud-reload-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PC Desktop Keybind Controls Bar -->
+    <div id="pc-controls-bar" class="hidden">
+      <div class="pc-key-dock left">
+        <div class="pc-key-pill" id="pc-key-move"><kbd>WASD</kbd><span>Move</span></div>
+        <div class="pc-key-pill" id="pc-key-sprint"><kbd>Shift</kbd><span>Sprint</span></div>
+        <div class="pc-key-pill" id="pc-key-crouch"><kbd>C</kbd><span>Crouch</span></div>
+        <div class="pc-key-pill" id="pc-key-jump"><kbd>Space</kbd><span>Jump</span></div>
+      </div>
+      <div class="pc-key-dock right">
+        <div class="pc-key-pill" id="pc-key-fire"><kbd>LMB</kbd><span>Fire</span></div>
+        <div class="pc-key-pill" id="pc-key-ads"><kbd>RMB</kbd><span>Scope</span></div>
+        <div class="pc-key-pill" id="pc-key-reload"><kbd>R</kbd><span>Reload</span></div>
+        <div class="pc-key-pill" id="pc-key-score"><kbd>Tab</kbd><span>Board</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Tab Scoreboard -->
+  <div id="hud-live-scoreboard" class="hidden">
+    <div class="overlay-card scoreboard-card">
+      <div class="overlay-card-head">
+        <span class="overlay-eyebrow">LIVE MATCH SCOREBOARD</span>
+        <span class="overlay-hint-pill">HOLD TAB</span>
+      </div>
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>Operative</th>
+            <th>Team</th>
+            <th>Weapon</th>
+            <th>K</th>
+            <th>D</th>
+          </tr>
+        </thead>
+        <tbody id="live-scoreboard-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Respawn Overlay -->
+  <div id="respawn-overlay" class="hidden">
+    <div class="respawn-card">
+      <div class="respawn-title">ELIMINATED</div>
+      <div id="respawn-killer-text" class="respawn-killer">Eliminated by Enemy</div>
+      <div id="respawn-timer-text" class="respawn-timer">Respawning in 3.5s...</div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="mobile-controls" class="hidden">
+    <div class="touch-aim-zone" id="m-aim-zone"></div>
+    <div class="joy-zone" id="m-joy-zone">
+      <div class="joy-knob" id="m-joy-knob"></div>
+    </div>
+
+    <button class="mobile-btn" id="m-btn-sprint" title="Toggle Sprint" aria-label="Sprint">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+        <circle cx="14.5" cy="4.5" r="2.1"/>
+        <path d="M12.2 8.2 9.5 12l3.4 2.3-1.4 5.7h2.3l1.7-6.6-2.8-1.9 1.3-2.1 2.4 2.2h3.4v-2h-2.6l-2.7-2.6a2 2 0 0 0-2.3.2ZM6 16.5l3-2.5 1.3 1.6-3.2 2.8H4.5v-1.9H6Z"/>
+      </svg>
+    </button>
+    <button class="mobile-btn" id="m-btn-shoot-left" title="Secondary Fire" aria-label="Fire Left">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+        <path d="M5.2 16.6 15.6 6.2l3.5-1.4-1.4 3.5L7.3 18.7 5.2 16.6Zm-1.8 1.8 1.5-1.5 2.1 2.1-1.5 1.5-2.1-2.1Z"/>
+      </svg>
+    </button>
+
+    <button class="mobile-btn" id="m-btn-shoot" title="Primary Fire" aria-label="Primary Fire">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
+        <path d="M5.2 16.6 15.6 6.2l3.5-1.4-1.4 3.5L7.3 18.7 5.2 16.6Zm-1.8 1.8 1.5-1.5 2.1 2.1-1.5 1.5-2.1-2.1Z"/>
+      </svg>
+    </button>
+    <button class="mobile-btn" id="m-btn-ads" title="Scope / ADS" aria-label="Scope ADS">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="7"/>
+        <circle cx="12" cy="12" r="2"/>
+        <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+      </svg>
+    </button>
+    <button class="mobile-btn" id="m-btn-jump" title="Jump" aria-label="Jump">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
+        <circle cx="12" cy="4.5" r="2"/>
+        <path d="M7.5 12.2 11 9.4l3 2.8 3.2-1.8.9 1.8-4.2 2.4-2.1-2v4.6l2.8 2.8-1.4 1.4L10 18.3v-5.6l-1.5 1.2-1-1.7Z"/>
+      </svg>
+    </button>
+    <button class="mobile-btn" id="m-btn-crouch" title="Toggle Crouch" aria-label="Crouch">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
+        <circle cx="12.5" cy="6" r="2"/>
+        <path d="M10.5 9.5 15 10l2.5-1.2.8 1.8-3.4 1.6-2.4-.3-1.4 2.7 3.6 1.7L13.5 20h-2.1l1-2.7-4-1.9 2.1-5.9Z"/>
+      </svg>
+    </button>
+    <button class="mobile-btn" id="m-btn-reload" title="Reload Weapon" aria-label="Reload">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5"/>
+        <path d="M4 4v4.5h4.5"/>
+        <path d="M4 13a8 8 0 0 0 14.3 4.6L20 15.5"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Pointer Lock / Pause & Live Settings Overlay -->
+  <div id="pointer-lock-overlay" class="hidden">
+    <div class="overlay-card pause-card">
+      <div class="overlay-card-head">
+        <span class="overlay-eyebrow">COMBAT PAUSE & SETTINGS</span>
+        <span class="overlay-hint-pill">ESC TO RESUME</span>
+      </div>
+      <div class="pause-controls-summary">
+        <span class="keycap">WASD</span> Move ·
+        <span class="keycap">LMB</span> Fire ·
+        <span class="keycap">RMB</span> Scope ·
+        <span class="keycap">Shift</span> Sprint ·
+        <span class="keycap">C</span> Crouch ·
+        <span class="keycap">Space</span> Jump ·
+        <span class="keycap">R</span> Reload
+      </div>
+      <div class="form-group">
+        <div class="form-label"><span>Aim Sensitivity</span><span id="pause-sens-val">1.0</span></div>
+        <input type="range" id="pause-sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="pause-grid-2">
+        <div class="form-group">
+          <div class="form-label"><span>Field of View</span><span id="pause-fov-val">58°</span></div>
+          <input type="range" id="pause-fov-slider" min="50" max="75" step="1" value="58" />
+        </div>
+        <div class="form-group">
+          <div class="form-label"><span>Master Volume</span><span id="pause-vol-val">70%</span></div>
+          <input type="range" id="pause-vol-slider" min="0" max="100" step="5" value="70" />
+        </div>
+      </div>
+      <div class="pause-toggle-grid">
+        <button class="btn" id="btn-pause-autofire">Auto-Fire: ON</button>
+        <button class="btn" id="btn-pause-mute">Audio: On</button>
+        <button class="btn" id="btn-pause-gfx">Graphics: HIGH</button>
+        <button class="btn" id="btn-pause-ctrl">Controls: AUTO</button>
+      </div>
+      <div class="pause-actions">
+        <button class="btn btn-primary" id="btn-resume-combat">ENTER COMBAT</button>
+        <button class="btn btn-danger" id="btn-exit-match">RETURN TO LOBBY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match Results Overlay -->
+  <div id="match-result-overlay" class="hidden">
+    <div class="overlay-card result-card">
+      <div class="result-banner victory" id="result-banner">VICTORY</div>
+      <div class="result-scoreline">
+        <span class="result-team alpha">ALPHA <span id="res-score-alpha">0</span></span>
+        <span class="result-vs">VS</span>
+        <span class="result-team bravo"><span id="res-score-bravo">0</span> BRAVO</span>
+      </div>
+      <div class="grid-3">
+        <div class="stat-tile">
+          <div class="stat-tile-val" id="res-my-kills">0</div>
+          <div class="stat-tile-lbl">Your Kills</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-val" id="res-my-deaths">0</div>
+          <div class="stat-tile-lbl">Your Deaths</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-val" id="res-my-kd">0.00</div>
+          <div class="stat-tile-lbl">K/D Ratio</div>
+        </div>
+      </div>
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>Operative</th>
+            <th>Team</th>
+            <th>Weapon</th>
+            <th>Kills</th>
+            <th>Deaths</th>
+          </tr>
+        </thead>
+        <tbody id="result-scoreboard-body"></tbody>
+      </table>
+      <div class="result-footer">
+        <button class="btn btn-primary btn-result-return" id="btn-return-lobby">RETURN TO LOBBY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable In-Page Modal -->
+  <div id="modal-overlay" class="hidden">
+    <div class="overlay-card modal-box">
+      <div class="overlay-card-head">
+        <span class="overlay-eyebrow" id="modal-title">NOTICE</span>
+      </div>
+      <div class="modal-body-text" id="modal-message"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Fatal Fallback Error Screen -->
+  <div id="fatal-error-screen" class="hidden">
+    <div class="overlay-card modal-box fatal-card">
+      <div class="fatal-title">UNABLE TO START NEON STRIKE</div>
+      <p id="fatal-error-msg" class="modal-body-text"></p>
+      <p class="fatal-sub">
+        Ensure you are running in a modern WebGL-enabled browser with internet access to load Three.js and PeerJS.
+      </p>
+    </div>
+  </div>
+
+  <!-- External CDN Libraries & Local Vendors (Zero Build / Serverless Compatible) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/vendor/GLTFLoader.js"></script>
+  <script src="js/vendor/SkeletonUtils.js"></script>
+  <script src="assets/models/models_bundle.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <!-- Ordered Application Modules (Works Directly on Double-Click file:// Launch) -->
+  <script src="js/config/gameConfig.js"></script>
+  <script src="js/core/utils.js"></script>
+  <script src="js/core/storage.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/graphics/textureFactory.js"></script>
+  <script src="js/graphics/modelFactory.js"></script>
+  <script src="js/graphics/lobbyScene.js"></script>
+  <script src="js/graphics/mapBuilder.js"></script>
+  <script src="js/network/peerNetwork.js"></script>
+  <script src="js/network/lobbyManager.js"></script>
+  <script src="js/gameplay/matchManager.js"></script>
+  <script src="js/ui/uiManager.js"></script>
+  <script src="js/main.js"></script>
+</body>
+
+</html>
